@@ -1,0 +1,25 @@
+# Copyright InfoTeCS. All rights reserved.
+
+$(CONAN_RESOLVED_LOCK): $(CONAN_LOCK)
+	@echo "Creating $(COMPONENT_NAME) lockfile..."
+	conan lock create $(CONANFILE) \
+		$(CONAN_BUILD_POLICY) \
+		--profile=$(CONFIG_CONAN_PROFILE) \
+		--lockfile=$(CONAN_LOCK) \
+		--lockfile-out=$(CONAN_RESOLVED_LOCK) \
+		--user=$(shell conan inspect $(HSM__CONANFILE) --raw user) \
+		--channel=$(shell conan inspect $(HSM__CONANFILE) --raw channel)
+
+$(CONAN_LOCK): $(HSM__CONAN_LOCKFILE)
+	@echo "Creating $(COMPONENT_NAME) base lockfile..."
+	conan lock create $(CONANFILE) \
+		$(CONAN_BUILD_POLICY) \
+		--base \
+		--profile=$(CONFIG_CONAN_PROFILE) \
+		--lockfile=$(HSM__CONAN_LOCKFILE) \
+		--lockfile-out=$(CONAN_LOCK)
+
+clean:
+	rm -rf $(BUILD_DIR) $(CONAN_PACKAGE_DIR)
+	rm -f $(CONAN_RESOLVED_LOCK)
+

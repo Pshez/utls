@@ -1,0 +1,6 @@
+# Профиль используется для сборки вне HSM
+include(ca_common_debug)
+[options]
+pki_crypto:dev_import_all_so=True
+pki_crypto:dev_import_all_bin=True
+

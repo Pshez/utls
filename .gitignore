@@ -1,0 +1,17 @@
+*.a
+*.o
+*.so
+Makefile.cf.linux
+Makefile.itcs.in
+*.log
+.idea
+/ca_common/Makefile.conf
+*cmake-build-*
+_work*
+__*
+/ca_common/Doxyfile.cnf*
+/_result
+/_parts
+/*conan.lock
+/_build
+/Makefile.conf

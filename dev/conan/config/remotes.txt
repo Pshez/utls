@@ -1,0 +1,4 @@
+components-conan https://artifactory.infotecs.ru/artifactory/api/conan/components-conan True
+components-conan-extended https://artifactory.infotecs.ru/artifactory/api/conan/components-conan-extended True
+dep-crypto-conan https://artifactory.infotecs.ru/artifactory/api/conan/dep-crypto-conan True
+pki-conan https://artifactory.infotecs.ru/artifactory/api/conan/pki_conan True

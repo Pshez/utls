@@ -1,0 +1,147 @@
+#!/bin/bash
+
+set -e
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+################################################################################
+# Установка параметров по умолчанию.
+################################################################################
+# Сборка выполняется в составе HSM.
+HSM_INTEGRATED=0
+# Имя профиля сборки.
+CONAN_PROFILE=utils
+
+# Параметры сборки.
+DEBUG=0
+BUILD_TESTS=1
+RUN_TESTS=0
+TEAMCITY_BUILD=0
+
+# Параметры Svace сборки.
+SVACE_BUILD=0
+SVACE_VERSION="${SVACE_VERSION:-4.0.250303}"
+SVACE_BIN=
+
+
+################################################################################
+# Разбор входных параметров.
+################################################################################
+CONFIGURE_PARAMS="help,"
+CONFIGURE_PARAMS+="hsm,"
+CONFIGURE_PARAMS+="conan-profile:,"
+CONFIGURE_PARAMS+="debug,"
+CONFIGURE_PARAMS+="build-tests,run-tests,"
+CONFIGURE_PARAMS+="teamcity,"
+CONFIGURE_PARAMS+="dev,"
+CONFIGURE_PARAMS+="svace,svace-version:,svace-bin:"
+TEMP=$(getopt --name $0 --options h --longoptions $CONFIGURE_PARAMS, -- "$@")
+if [[ $? != 0 ]]; then echo "Invalid option" >&2; exit 1; fi
+eval set -- "$TEMP"
+while true
+do
+  case "$1" in
+    -h | --help ) cat <<EOF
+Usage: ./configure [options]
+
+Defaults for the options are specified in brackets.
+
+Configuration:
+  -h, --help              display this help and exit
+
+General params:
+  --hsm                         build is performed as part of HSM [${HSM_INTEGRATED}]
+  --conan-profile=PROFILE       conan build profile [${CONAN_PROFILE}]
+
+Build params:
+  --debug           debug build [${DEBUG}]
+  --build-tests     build test modules [${BUILD_TESTS}]
+  --run-tests       run unit-tests [${RUN_TESTS}]
+  --teamcity        build launched on team city [${TEAMCITY_BUILD}] 
+
+Dev params:
+  --dev   development standalone build [${DEV}]
+
+Static Analyze params:
+  --svace             build product under Svace [${SVACE_BUILD}]
+  --svace-version     Svace version [${SVACE_VERSION}]
+  --svace-bin         Svace binary path [/opt/svace/svace-{svace-version}-x64-linux/bin/svace]
+
+
+EOF
+      exit 0
+      ;;
+    --hsm )
+      HSM_INTEGRATED=1
+      shift;;
+    --conan-profile )
+      CONAN_PROFILE=${2}
+      shift 2;;
+    --debug )
+      DEBUG=1
+      shift;;
+    --build-tests )
+      BUILD_TESTS=1
+      shift;;
+    --run-tests )
+      RUN_TESTS=1
+      shift;;
+    --teamcity )
+      TEAMCITY_BUILD=1
+      shift;;
+    --dev )
+      HSM_INTEGRATED=0
+      CONAN_PROFILE=ca_common_dev
+      DEBUG=1
+      TEAMCITY_BUILD=0
+      shift;;
+    --svace )
+      SVACE_BUILD=1
+      shift;;
+    --svace-version )
+      SVACE_VERSION=${2}
+      shift 2;;
+    --svace-bin )
+      SVACE_BIN=${2}
+      shift 2;;
+    -- ) shift; break ;;
+    * ) echo "Unhandled option: $1" >&2; exit 1;;
+  esac
+done
+
+echo "Configuring ca_common..."
+
+################################################################################
+# Определение параметров.
+################################################################################
+
+SVACE_BIN="${SVACE_BIN:-/opt/svace/svace-${SVACE_VERSION}-x64-linux/bin/svace}"
+
+if [ ${TEAMCITY_BUILD} = 1 ] && [ ${HSM_INTEGRATED} = 0 ]; then
+  echo "##teamcity[buildNumber '$(conan inspect ${ROOT_DIR}/conanfile.py --raw version)']"
+fi
+
+################################################################################
+# Создание конфигурационного файла описанием параметров сборки.
+################################################################################
+cat > ${ROOT_DIR}/Makefile.conf <<EOF
+
+# Сборка осуществляется в составе HSM.
+CONFIG_HSM_INTEGRATED          = ${HSM_INTEGRATED}
+# Имя профиля сборки.
+CONFIG_CONAN_PROFILE           = ${CONAN_PROFILE}
+
+# Отладочная сборка.
+CONFIG_DEBUG                   = ${DEBUG}
+# Собирать тестовые модули.
+CONFIG_BUILD_TESTS             = ${BUILD_TESTS}
+# Запустить юнит-тесты после сборки.
+CONFIG_RUN_TESTS               = ${RUN_TESTS}
+# Сборка запущена на TeamCity
+CONFIG_TEAMCITY_BUILD          = ${TEAMCITY_BUILD}
+# Параметры Svace.
+CONFIG_SVACE_BUILD             = ${SVACE_BUILD}
+CONFIG_SVACE_BIN               = ${SVACE_BIN}
+
+EOF
+echo "Configure done!"
+

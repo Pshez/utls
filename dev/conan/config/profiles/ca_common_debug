@@ -1,0 +1,7 @@
+# Профиль используется для сборки вне HSM
+include(ca_common)
+[settings]
+build_type=Debug
+asn1c:build_type=RelWithDebInfo
+[options]
+soft_token:enable_tests=True

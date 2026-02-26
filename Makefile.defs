@@ -1,0 +1,7 @@
+ROFS=rofs
+RWFS=rwfs
+
+DIRECTORIES=\
+     $(HSM__LIB_DIR) \
+     $(HSM__BASE_DIR)/etc \
+     $(HSM__BIN_DIR)

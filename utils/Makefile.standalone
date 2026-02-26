@@ -1,0 +1,50 @@
+# Copyright InfoTeCS. All rights reserved.
+.PHONY: upload-recipe
+
+upload-recipe: $(CONAN_INSTALLED_CONFIGS)
+	$(call check_defined, CONAN_CI_ARTIFACTORY_USER)
+	$(call check_defined, CONAN_CI_ARTIFACTORY_PWD)
+	
+	@echo "Export $(COMPONENT_NAME) recipe to local cache..."
+	conan export $(CONANFILE)
+	
+	@echo "Uploading $(COMPONENT_NAME)..."
+	conan upload $(COMPONENT_NAME)/*@$(COMPONENT_NAME)* \
+		--remote pki-conan \
+	 	--confirm --parallel --no-overwrite
+
+prepare: $(CONAN_INSTALLED_CONFIGS)
+
+$(CONAN_INSTALLED_CONFIGS): $(CONAN_PROFILES)
+	@echo "Setup Conan configuration for $(COMPONENT_NAME) build..."
+	$(call check_defined, GET_USR)
+	$(call check_defined, GET_PWD)
+	conan config install "https://$(GET_USR):$(GET_PWD)@$(ARTIFACTORY_HOST)/artifactory/components-conan/platform_config/$(COMPONENT_PLATFORM_VERSION)/conan_config.zip"
+	conan config install $(CONAN_CONFIG)
+	conan user -r components-conan -p $(GET_PWD) $(GET_USR)
+	conan user -r components-conan-extended -p $(GET_PWD) $(GET_USR)
+	conan user -r dep-crypto-conan -p $(GET_PWD) $(GET_USR)
+	conan user -r pki-conan -p $(CONAN_CI_ARTIFACTORY_PWD) $(CONAN_CI_ARTIFACTORY_USER)
+
+$(CONAN_RESOLVED_LOCK): $(CONAN_LOCK)
+	@echo "Creating $(COMPONENT_NAME) lockfile..."
+	conan lock create $(CONANFILE) \
+		$(CONAN_BUILD_POLICY) \
+		--profile=$(CONFIG_CONAN_PROFILE) \
+		--lockfile=$(CONAN_LOCK) \
+		--lockfile-out=$(CONAN_RESOLVED_LOCK) \
+		--user=$(shell conan inspect $(CONANFILE) --raw user) \
+		--channel=$(shell conan inspect $(CONANFILE) --raw channel)
+
+$(CONAN_LOCK): $(CONAN_INSTALLED_CONFIGS)
+	@echo "Creating $(COMPONENT_NAME) base lockfile..."
+	conan lock create $(CONANFILE) \
+		$(CONAN_BUILD_POLICY) \
+		--update \
+		--base \
+		--profile=$(CONFIG_CONAN_PROFILE) \
+		--lockfile-out=$(CONAN_LOCK)
+
+clean:
+	rm -rf $(BUILD_DIR) $(CONAN_PACKAGE_DIR)
+	rm -f $(CONAN_RESOLVED_LOCK)

@@ -1,0 +1,14 @@
+# Профиль используется для сборки вне HSM
+include(hw-linux-x86_64-gcc10_2)
+[settings]
+ninja:arch_build=x86_64
+[options]
+pki_crypto:hsm_integrated=False
+*:enable_tests=False
+*:enable_datafits=False
+*:enable_datafit=False
+*:enable_benchmarks=False
+*:enable_coverage=False
+soft_token:uprng_mode=daemon
+soft_token:enable_custom_bc=False
+uprng:enable_daemon_build=True
