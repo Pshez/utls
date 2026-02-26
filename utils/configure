@@ -9,7 +9,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Сборка выполняется в составе HSM.
 HSM_INTEGRATED=0
 # Имя профиля сборки.
-CONAN_PROFILE=utils
+CONAN_PROFILE=ca_common
 
 # Параметры сборки.
 DEBUG=0

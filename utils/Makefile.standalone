@@ -2,8 +2,8 @@
 .PHONY: upload-recipe
 
 upload-recipe: $(CONAN_INSTALLED_CONFIGS)
-	$(call check_defined, CONAN_CI_ARTIFACTORY_USER)
-	$(call check_defined, CONAN_CI_ARTIFACTORY_PWD)
+	@test -n "$(CONAN_CI_ARTIFACTORY_USER)" || (echo "Error: CONAN_CI_ARTIFACTORY_USER is not set" && exit 1)
+	@test -n "$(CONAN_CI_ARTIFACTORY_PWD)" || (echo "Error: CONAN_CI_ARTIFACTORY_PWD is not set" && exit 1)
 	
 	@echo "Export $(COMPONENT_NAME) recipe to local cache..."
 	conan export $(CONANFILE)
@@ -11,14 +11,14 @@ upload-recipe: $(CONAN_INSTALLED_CONFIGS)
 	@echo "Uploading $(COMPONENT_NAME)..."
 	conan upload $(COMPONENT_NAME)/*@$(COMPONENT_NAME)* \
 		--remote pki-conan \
-	 	--confirm --parallel --no-overwrite
+		--confirm --parallel --no-overwrite
 
 prepare: $(CONAN_INSTALLED_CONFIGS)
 
 $(CONAN_INSTALLED_CONFIGS): $(CONAN_PROFILES)
 	@echo "Setup Conan configuration for $(COMPONENT_NAME) build..."
-	$(call check_defined, GET_USR)
-	$(call check_defined, GET_PWD)
+	@test -n "$(GET_USR)" || (echo "Error: GET_USR is not set" && exit 1)
+	@test -n "$(GET_PWD)" || (echo "Error: GET_PWD is not set" && exit 1)
 	conan config install "https://$(GET_USR):$(GET_PWD)@$(ARTIFACTORY_HOST)/artifactory/components-conan/platform_config/$(COMPONENT_PLATFORM_VERSION)/conan_config.zip"
 	conan config install $(CONAN_CONFIG)
 	conan user -r components-conan -p $(GET_PWD) $(GET_USR)
@@ -33,10 +33,10 @@ $(CONAN_RESOLVED_LOCK): $(CONAN_LOCK)
 		--profile=$(CONFIG_CONAN_PROFILE) \
 		--lockfile=$(CONAN_LOCK) \
 		--lockfile-out=$(CONAN_RESOLVED_LOCK) \
-		--user=$(shell conan inspect $(CONANFILE) --raw user) \
-		--channel=$(shell conan inspect $(CONANFILE) --raw channel)
+		--user=$(shell conan inspect $(CONANFILE) --format=json | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('user') or '')") \
+		--channel=$(shell conan inspect $(CONANFILE) --format=json | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('channel') or '')")
 
-$(CONAN_LOCK): $(CONAN_INSTALLED_CONFIGS)
+$(CONAN_LOCK): | $(CONAN_INSTALLED_CONFIGS)
 	@echo "Creating $(COMPONENT_NAME) base lockfile..."
 	conan lock create $(CONANFILE) \
 		$(CONAN_BUILD_POLICY) \

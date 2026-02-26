@@ -32,9 +32,9 @@ class ConanUtils(conans.ConanFile):
     }
     exports_sources = (
         "CMakeLists.txt",
-        "ca_common/*",
-        "!ca_common/Makefile*",
-        "!ca_common/configure",
+        "utils/*",
+        "!utils/Makefile*",
+        "!utils/configure",
     )
     base_version = "1.0.0"
     default_user = "ca_common"

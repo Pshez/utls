@@ -56,14 +56,21 @@ find_package(Threads REQUIRED)
 
 file(GLOB_RECURSE UTILS_SRC CONFIGURE_DEPENDS implementation/src/*.cpp implementation/src/*.c)
 
-#add_library(utils ${UTILS_SRC})
+add_library(utils ${UTILS_SRC})
 
-#target_include_directories(utils PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-#
-#target_link_libraries(utils PUBLIC
-#        ${CONAN_LIBS_SPDLOG}
-#        ${CONAN_LIBS_FMT}
-#        ${CONAN_LIBS_NLOHMANN_JSON})
+target_include_directories(utils PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+target_link_libraries(utils PUBLIC
+        ${CONAN_LIBS_SPDLOG}
+        ${CONAN_LIBS_FMT}
+        ${CONAN_LIBS_NLOHMANN_JSON})
+
+install(TARGETS utils
+        LIBRARY DESTINATION lib
+        ARCHIVE DESTINATION lib)
+
+install(DIRECTORY interfaces/ DESTINATION include/ca_service/utils/interfaces)
+install(FILES implementation/config.h DESTINATION include/ca_service/utils)
 
 #option(CMAKE_TESTING_ENABLED "Build Utils tests" OFF)
 
