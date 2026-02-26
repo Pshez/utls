@@ -65,6 +65,13 @@ target_link_libraries(utils PUBLIC
         ${CONAN_LIBS_FMT}
         ${CONAN_LIBS_NLOHMANN_JSON})
 
+install(TARGETS utils
+        LIBRARY DESTINATION lib
+        ARCHIVE DESTINATION lib)
+
+install(DIRECTORY interfaces/ DESTINATION include/ca_service/utils/interfaces)
+install(FILES implementation/config.h DESTINATION include/ca_service/utils)
+
 #option(CMAKE_TESTING_ENABLED "Build Utils tests" OFF)
 
 if(CMAKE_TESTING_ENABLED)

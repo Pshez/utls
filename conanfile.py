@@ -3,12 +3,10 @@
 
 import functools
 import os
-from conan import ConanFile
-from conan.tools.cmake import CMake, cmake_layout
-from conan.tools.scm import Git
+import conans.tools
 
 
-class ConanUtils(ConanFile):
+class ConanUtils(conans.ConanFile):
     """Рецепт сборки CA COMMON."""
     name = "ca_common"
     author = "InfoTeCS"
@@ -17,7 +15,7 @@ class ConanUtils(ConanFile):
     description = (
         "Набор вспомогательных функций"
     )
-    generators = "CMakeDeps", "CMakeToolchain"
+    generators = "cmake", "cmake_find_package"
     settings = "os", "compiler", "arch", "build_type"
 
     options = {
@@ -40,22 +38,27 @@ class ConanUtils(ConanFile):
     )
     base_version = "1.0.0"
     default_user = "ca_common"
+    requires = (
+        "soft_token/[]@DEPCrypto_R583/release_5_6_x",
+        "openssl/[,include_prerelease = True]@DEPCrypto_R584/OPENSSL_1_1_1_rev_5_6",
+        "openssl_engines_gost/[]@DEPCrypto_R584/release_5_6_x",
+        "hsm_pkcs11/[,include_prerelease = True]@hsm/develop",
+        "nlohmann_json/[,include_prerelease = True]@platform-1.6/fast",
+        "spdlog/[,include_prerelease = True]@platform-1.6/fast",
+        "fmt/[,include_prerelease = True]@platform-1.6/fast",
+    )
 
     def requirements(self) -> None:
         """Настроить зависимости на основании параметров сборки.
         Вызывается на conan lock и conan install.
         """
-        self.requires("soft_token/[]@DEPCrypto_R583/release_5_6_x")
-        self.requires("openssl/[,include_prerelease = True]@DEPCrypto_R584/OPENSSL_1_1_1_rev_5_6")
-        self.requires("openssl_engines_gost/[]@DEPCrypto_R584/release_5_6_x")
-        self.requires("hsm_pkcs11/[,include_prerelease = True]@hsm/develop")
-        self.requires("nlohmann_json/[,include_prerelease = True]@platform-1.6/fast")
-        self.requires("spdlog/[,include_prerelease = True]@platform-1.6/fast")
-        self.requires("fmt/[,include_prerelease = True]@platform-1.6/fast")
-        self.requires("boost/[~1.81.0, include_prerelease = True]@platform-1.6/fast")
+
+        self.requires.add(
+            "boost/[~1.81.0, include_prerelease = True]@platform-1.6/fast"
+        )
 
         if self.options.build_tests:
-            self.requires("gtest/[,include_prerelease = True]@platform-1.6/fast")
+            self.requires.add("gtest/[,include_prerelease = True]@platform-1.6/fast")
 
     def set_version(self) -> None:
         """Определить версию компонента.
@@ -75,17 +78,14 @@ class ConanUtils(ConanFile):
         Определяется из имени тега, ветки или хеш-коммита.
         Вызывается при получении информации о пакете (в т.ч. в conan inspect).
         """
-        git = Git(self, self.recipe_folder)
+
+        git = conans.tools.Git(self.recipe_folder)
         channel = git.get_tag()
         if channel is None:
             channel = git.get_branch()
         if "HEAD (no branch)" in channel:
-            channel = git.get_commit()
+            channel = git.get_revision()
         return channel.replace("/", ".")[:50]
-
-    def layout(self) -> None:
-        """Настроить расположение файлов проекта."""
-        cmake_layout(self)
 
     def configure(self) -> None:
         """Настроить параметры сборки.
@@ -93,7 +93,7 @@ class ConanUtils(ConanFile):
         Вызывается из conan lock и conan install.
         """
 
-    def generate(self) -> None:
+    def imports(self) -> None:
         """Скопировать результаты сборки зависимостей в каталог сборки.
         Вызывается на conan install.
         """
@@ -118,17 +118,23 @@ class ConanUtils(ConanFile):
             - conan export (если не указан --package-folder)
         """
         self._cmake.install()
+        # if self.options.build_tests:
+        #    ...
 
     def package_info(self) -> None:
         """Информация о пакете."""
         self.cpp_info.libs = ["libca_common"]
+        # self.cpp_info.includedirs = ["include"]
+
+        # if self.options.build_tests:
+            # self.cpp_info.bindirs = ["tests"]
 
     @functools.cached_property
-    def _cmake(self) -> CMake:
-        """Настроенный экземпляр CMake."""
-        cmake = CMake(self)
-        cmake.configure(variables={
-            "CMAKE_TESTING_ENABLED": "ON" if self.options.build_tests else "OFF",
-            "VERSION": self.version.replace("-", "."),
-        })
+    def _cmake(self) -> conans.CMake:
+        """Настроенный экземпляр conans.CMake."""
+        cmake = conans.CMake(self)
+        # cmake = conans.CMake(self, source_folder=os.path.join(self.source_folder, "ca_common"))
+        cmake.definitions["CMAKE_TESTING_ENABLED"] = "ON" if self.options.build_tests else "OFF"
+        cmake.definitions["VERSION"] = self.version.replace("-", ".")
+        cmake.configure()
         return cmake
